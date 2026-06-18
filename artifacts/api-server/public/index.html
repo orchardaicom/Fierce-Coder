@@ -505,6 +505,13 @@
   }
   .toast.success { border-color: rgba(52,211,153,.3); background: rgba(52,211,153,.08); color: var(--green); }
   .toast.error   { border-color: rgba(248,113,113,.3); background: rgba(248,113,113,.08); color: var(--red); }
+  .toast { display: flex; align-items: center; gap: 12px; }
+  .toast-undo {
+    margin-left: auto; padding: 3px 10px; border-radius: 6px; font-size: .8rem; font-weight: 600;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); color: inherit;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .toast-undo:hover { background: rgba(255,255,255,.22); }
   @keyframes slideIn { from{transform:translateX(40px);opacity:0} to{transform:translateX(0);opacity:1} }
 
   /* Responsive */
@@ -1042,14 +1049,49 @@ function closeTab(name) {
   };
 })();
 
-// ── Delete helpers ────────────────────────────────────────────────────
+// ── Undo system ───────────────────────────────────────────────────────
+function snapshotForUndo() {
+  try {
+    localStorage.setItem('sc_undo_files',   JSON.stringify(files));
+    localStorage.setItem('sc_undo_folders', JSON.stringify([...folders]));
+    localStorage.setItem('sc_undo_tabs',    JSON.stringify(openTabs));
+    localStorage.setItem('sc_undo_active',  activeFile || '');
+  } catch(e) {}
+}
+
+function undoLastDelete() {
+  try {
+    const f = localStorage.getItem('sc_undo_files');
+    const d = localStorage.getItem('sc_undo_folders');
+    const t = localStorage.getItem('sc_undo_tabs');
+    const a = localStorage.getItem('sc_undo_active');
+    if (!f) { toast('Nothing to undo.', ''); return; }
+    files     = JSON.parse(f);
+    folders   = new Set(JSON.parse(d || '[]'));
+    openTabs  = JSON.parse(t || '[]');
+    activeFile = a || null;
+    persist();
+    renderSidebar();
+    renderTabs();
+    if (activeFile && files[activeFile]) {
+      openFile(activeFile);
+    } else if (openTabs.length > 0) {
+      openFile(openTabs[0]);
+    }
+    // Clear the undo slot so it can't be used twice
+    localStorage.removeItem('sc_undo_files');
+    toast('Restored! ✓', 'success');
+  } catch(e) { toast('Restore failed.', 'error'); }
+}
+
 function deleteFile(name) {
-  openConfirm(`Delete "${name}"?`, 'This cannot be undone.', () => {
+  openConfirm(`Delete "${name}"?`, 'You can undo this for 15 seconds.', () => {
+    snapshotForUndo();
     delete files[name];
     if (openTabs.includes(name)) closeTab(name);
     persist();
     renderSidebar();
-    toast(`Deleted ${name}`, 'error');
+    toastWithUndo(`Deleted ${name}`);
   });
 }
 
@@ -1059,6 +1101,7 @@ function deleteFolder(path) {
     ? `This will also delete ${children.length} file${children.length > 1 ? 's' : ''} inside it.`
     : 'The folder is empty.';
   openConfirm(`Delete folder "${path}/"?`, detail, () => {
+    snapshotForUndo();
     children.forEach(f => {
       delete files[f];
       openTabs = openTabs.filter(t => t !== f);
@@ -1073,7 +1116,7 @@ function deleteFolder(path) {
     persist();
     renderSidebar();
     renderTabs();
-    toast(`Deleted ${path}/`, 'error');
+    toastWithUndo(`Deleted ${path}/`);
   });
 }
 
@@ -1085,7 +1128,8 @@ function deleteAll() {
     fileCount   ? `${fileCount} file${fileCount > 1 ? 's' : ''}` : '',
     folderCount ? `${folderCount} folder${folderCount > 1 ? 's' : ''}` : '',
   ].filter(Boolean).join(' and ');
-  openConfirm('Delete everything?', `This will permanently remove ${detail}.`, () => {
+  openConfirm('Delete everything?', `This will remove ${detail}. You can undo within 15 seconds.`, () => {
+    snapshotForUndo();
     files = {};
     folders = new Set();
     openTabs = [];
@@ -1095,7 +1139,7 @@ function deleteAll() {
     persist();
     renderSidebar();
     renderTabs();
-    toast('All files and folders deleted.', 'error');
+    toastWithUndo('All files deleted');
   }, 'Delete All');
 }
 
@@ -1780,6 +1824,25 @@ function toast(msg, type = '') {
   el.textContent = msg;
   document.getElementById('toast-container').appendChild(el);
   setTimeout(() => el.remove(), 3500);
+}
+
+function toastWithUndo(msg) {
+  const el  = document.createElement('div');
+  el.className = 'toast error';
+  const txt = document.createElement('span');
+  txt.textContent = msg;
+  const btn = document.createElement('button');
+  btn.className   = 'toast-undo';
+  btn.textContent = 'Undo';
+  let timer = setTimeout(() => el.remove(), 15000);
+  btn.addEventListener('click', () => {
+    clearTimeout(timer);
+    el.remove();
+    undoLastDelete();
+  });
+  el.appendChild(txt);
+  el.appendChild(btn);
+  document.getElementById('toast-container').appendChild(el);
 }
 
 // ═══════════════════════════ INIT ═══════════════════════════
