@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -409,6 +410,40 @@
   .modal-input:focus { border-color: var(--accent); }
   .modal-footer { display: flex; gap: 10px; justify-content: flex-end; }
 
+  /* Markdown preview */
+  .md-preview {
+    display: none; flex: 1; overflow-y: auto; padding: 28px 32px;
+    background: var(--bg); color: var(--text); font-family: var(--sans);
+    line-height: 1.75; font-size: .95rem;
+  }
+  .md-preview h1,.md-preview h2,.md-preview h3,.md-preview h4 {
+    font-weight: 700; margin: 1.4em 0 .5em; line-height: 1.3; color: var(--text);
+  }
+  .md-preview h1 { font-size: 1.9rem; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .md-preview h2 { font-size: 1.4rem; border-bottom: 1px solid var(--border); padding-bottom: .2em; }
+  .md-preview h3 { font-size: 1.15rem; }
+  .md-preview p { margin: .7em 0; }
+  .md-preview a { color: var(--accent); text-decoration: underline; }
+  .md-preview code {
+    background: var(--surface2); padding: .15em .4em; border-radius: 4px;
+    font-family: var(--mono); font-size: .85em;
+  }
+  .md-preview pre {
+    background: var(--surface2); border-radius: 8px; padding: 16px; overflow-x: auto; margin: 1em 0;
+  }
+  .md-preview pre code { background: none; padding: 0; font-size: .87rem; }
+  .md-preview blockquote {
+    border-left: 3px solid var(--accent); margin: 1em 0; padding: .4em 1em;
+    color: var(--muted); background: var(--surface);
+  }
+  .md-preview ul,.md-preview ol { padding-left: 1.6em; margin: .5em 0; }
+  .md-preview li { margin: .25em 0; }
+  .md-preview table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  .md-preview th,.md-preview td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  .md-preview th { background: var(--surface2); font-weight: 600; }
+  .md-preview hr { border: none; border-top: 1px solid var(--border); margin: 1.5em 0; }
+  .md-preview img { max-width: 100%; border-radius: 6px; }
+
   /* Terminal panel */
   .run-panel {
     height: 240px; flex-shrink: 0; border-top: 1px solid var(--border);
@@ -604,6 +639,7 @@
     </div>
     <div class="editor-tabs" id="editor-tabs"></div>
     <div style="display:flex;gap:8px;margin-left:12px;flex-shrink:0">
+      <button class="btn btn-ghost btn-sm" id="md-preview-btn" style="display:none" onclick="toggleMarkdownPreview()">👁 Preview</button>
       <button class="btn btn-ghost btn-sm" onclick="saveCurrentFile()">💾 Save</button>
       <button class="btn btn-primary btn-sm" onclick="showRunPanel()">▶ Run</button>
     </div>
@@ -643,6 +679,7 @@
           </div>
         </div>
         <textarea id="code-editor" spellcheck="false" style="display:none" placeholder="Start coding..." oninput="onCodeChange()"></textarea>
+        <div class="md-preview" id="md-preview"></div>
       </div>
 
       <!-- Terminal panel (hidden by default) -->
@@ -734,13 +771,13 @@
 </div>
 
 <!-- ═══════════════ CONFIRM MODAL ═══════════════ -->
-<div class="modal-overlay" id="confirm-modal" onclick="if(event.target===this)closeConfirm(false)">
+<div class="modal-overlay" id="confirm-modal">
   <div class="modal" style="width:380px">
     <h2 id="confirm-title">Are you sure?</h2>
     <p id="confirm-msg" style="margin-bottom:24px"></p>
     <div class="modal-footer">
-      <button class="btn btn-ghost btn-sm" onclick="closeConfirm(false)">Cancel</button>
-      <button class="btn btn-sm" id="confirm-ok" style="background:var(--red);color:#fff;border:none" onclick="closeConfirm(true)">Delete</button>
+      <button class="btn btn-ghost btn-sm" id="confirm-cancel-btn">Cancel</button>
+      <button class="btn btn-sm" id="confirm-ok-btn" style="background:var(--red);color:#fff;border:none">Delete</button>
     </div>
   </div>
 </div>
@@ -906,17 +943,47 @@ function toggleFolder(path) {
   renderSidebar();
 }
 
+let mdPreviewMode = false;
+
 function openFile(name) {
   if (!files.hasOwnProperty(name)) return;
   activeFile = name;
+  mdPreviewMode = false;
   if (!openTabs.includes(name)) openTabs.push(name);
-  const editor = document.getElementById('code-editor');
+  const editor  = document.getElementById('code-editor');
+  const preview = document.getElementById('md-preview');
+  const previewBtn = document.getElementById('md-preview-btn');
+  const isMarkdown = name.endsWith('.md') || name.endsWith('.markdown');
   document.getElementById('editor-welcome').style.display = 'none';
-  editor.style.display = 'block';
+  editor.style.display  = 'block';
   editor.value = files[name];
+  preview.style.display = 'none';
+  previewBtn.style.display = isMarkdown ? 'inline-flex' : 'none';
+  previewBtn.textContent = '👁 Preview';
   updateStatus();
   renderSidebar();
   renderTabs();
+}
+
+function toggleMarkdownPreview() {
+  const editor  = document.getElementById('code-editor');
+  const preview = document.getElementById('md-preview');
+  const btn     = document.getElementById('md-preview-btn');
+  mdPreviewMode = !mdPreviewMode;
+  if (mdPreviewMode) {
+    if (activeFile) files[activeFile] = editor.value;
+    preview.innerHTML = marked.parse(editor.value || '');
+    // Syntax highlight code blocks in the preview
+    preview.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+    editor.style.display  = 'none';
+    preview.style.display = 'block';
+    btn.textContent = '✏ Edit';
+  } else {
+    editor.style.display  = 'block';
+    preview.style.display = 'none';
+    btn.textContent = '👁 Preview';
+    editor.focus();
+  }
 }
 
 function saveCurrentFile() {
@@ -942,21 +1009,38 @@ function closeTab(name) {
   renderSidebar();
 }
 
-// ── Confirm modal (callback-based, works from inline onclick) ──────────
-let _confirmCb = null;
+// ── Confirm modal — uses addEventListener, zero inline onclick ──────────
+(function setupConfirm() {
+  const overlay   = document.getElementById('confirm-modal');
+  const okBtn     = document.getElementById('confirm-ok-btn');
+  const cancelBtn = document.getElementById('confirm-cancel-btn');
 
-function openConfirm(title, msg, cb, btnLabel) {
-  document.getElementById('confirm-title').textContent = title;
-  document.getElementById('confirm-msg').textContent   = msg;
-  document.getElementById('confirm-ok').textContent    = btnLabel || 'Delete';
-  _confirmCb = cb;
-  document.getElementById('confirm-modal').classList.add('open');
-}
-function closeConfirm(ok) {
-  document.getElementById('confirm-modal').classList.remove('open');
-  if (ok && _confirmCb) { const cb = _confirmCb; _confirmCb = null; cb(); }
-  else { _confirmCb = null; }
-}
+  function closeModal() { overlay.classList.remove('open'); }
+
+  window.openConfirm = function(title, msg, cb, btnLabel) {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-msg').textContent   = msg;
+    okBtn.textContent = btnLabel || 'Delete';
+
+    // Fresh one-shot listeners each time
+    const onOk = () => { cleanup(); cb(); };
+    const onCancel = () => { cleanup(); };
+    const onBackdrop = (e) => { if (e.target === overlay) { cleanup(); } };
+
+    function cleanup() {
+      closeModal();
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      overlay.removeEventListener('click', onBackdrop);
+    }
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    overlay.addEventListener('click', onBackdrop);
+
+    overlay.classList.add('open');
+  };
+})();
 
 // ── Delete helpers ────────────────────────────────────────────────────
 function deleteFile(name) {
