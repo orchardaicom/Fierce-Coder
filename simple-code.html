@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simple Code — Coding is Simple.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0d0d10;
+    --surface:   #13131a;
+    --surface2:  #1a1a24;
+    --border:    #2a2a3a;
+    --accent:    #7c6af7;
+    --accent2:   #a78bfa;
+    --accent3:   #5b4fcf;
+    --green:     #34d399;
+    --red:       #f87171;
+    --yellow:    #fbbf24;
+    --text:      #e2e2f0;
+    --muted:     #7070a0;
+    --muted2:    #4a4a6a;
+    --radius:    10px;
+    --radius-sm: 6px;
+    --font:      'Inter', sans-serif;
+    --mono:      'JetBrains Mono', monospace;
+  }
+
+  html, body { height: 100%; font-family: var(--font); background: var(--bg); color: var(--text); overflow-x: hidden; }
+
+  /* ─── SCROLLBAR ─────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted2); }
+
+  /* ─── LANDING ────────────────────────────────────── */
+  #landing {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Nav */
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 48px;
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,13,16,.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; letter-spacing: -.3px; }
+  .nav-logo .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: .9rem; font-weight: 500; transition: color .2s; cursor: pointer; }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta { display: flex; gap: 12px; align-items: center; }
+
+  /* Buttons */
+  .btn {
+    padding: 9px 22px; border-radius: var(--radius-sm); font-family: var(--font);
+    font-size: .88rem; font-weight: 600; cursor: pointer; transition: all .2s;
+    border: none; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted2); background: var(--surface); }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+    box-shadow: 0 0 24px rgba(124,106,247,.35);
+  }
+  .btn-primary:hover { background: var(--accent2); box-shadow: 0 0 32px rgba(124,106,247,.5); transform: translateY(-1px); }
+  .btn-sm { padding: 7px 16px; font-size: .82rem; }
+  .btn-icon { padding: 8px; border-radius: var(--radius-sm); }
+
+  /* Hero */
+  .hero {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 80px 24px 60px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; top: -200px; left: 50%; transform: translateX(-50%);
+    width: 700px; height: 700px;
+    background: radial-gradient(ellipse, rgba(124,106,247,.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 16px; border-radius: 99px;
+    background: rgba(124,106,247,.12); border: 1px solid rgba(124,106,247,.25);
+    color: var(--accent2); font-size: .8rem; font-weight: 600; letter-spacing: .3px;
+    margin-bottom: 32px;
+  }
+  .hero-badge .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+
+  .hero h1 {
+    font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 700;
+    line-height: 1.05; letter-spacing: -2px;
+    background: linear-gradient(135deg, #fff 0%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    margin-bottom: 10px;
+  }
+  .hero-slogan {
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem); color: var(--muted);
+    font-weight: 300; letter-spacing: -.5px; margin-bottom: 40px;
+  }
+  .hero-slogan span { color: var(--accent2); font-weight: 500; }
+
+  .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-bottom: 64px; }
+  .hero-actions .btn { padding: 13px 30px; font-size: 1rem; border-radius: var(--radius); }
+
+  /* Terminal preview */
+  .hero-preview {
+    width: 100%; max-width: 760px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.03);
+  }
+  .preview-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px; background: var(--surface2); border-bottom: 1px solid var(--border);
+  }
+  .preview-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .preview-bar .title { flex: 1; text-align: center; font-size: .8rem; color: var(--muted); font-family: var(--mono); }
+  .preview-body { padding: 24px; font-family: var(--mono); font-size: .82rem; line-height: 1.8; text-align: left; }
+  .preview-body .comment { color: #5c6370; }
+  .preview-body .keyword { color: #c678dd; }
+  .preview-body .func { color: #61afef; }
+  .preview-body .str { color: #98c379; }
+  .preview-body .num { color: #d19a66; }
+  .preview-body .var { color: #e06c75; }
+  .preview-body .ai-line {
+    color: var(--accent2); position: relative; padding-left: 22px;
+    border-left: 2px solid rgba(167,139,250,.3); margin: 8px 0; padding: 6px 10px 6px 14px;
+    background: rgba(124,106,247,.06); border-radius: var(--radius-sm);
+  }
+  .preview-body .ai-label { font-size: .7rem; color: var(--muted); font-weight: 600; letter-spacing: .5px; margin-bottom: 4px; }
+
+  /* Features */
+  .features { padding: 80px 48px; }
+  .section-label { text-align: center; font-size: .8rem; font-weight: 700; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; margin-bottom: 14px; }
+  .section-title { text-align: center; font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 700; letter-spacing: -1px; margin-bottom: 60px; }
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; max-width: 1000px; margin: 0 auto; }
+  .feature-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 28px; transition: border-color .2s, transform .2s;
+  }
+  .feature-card:hover { border-color: rgba(124,106,247,.4); transform: translateY(-3px); }
+  .feature-icon {
+    width: 42px; height: 42px; border-radius: var(--radius-sm);
+    background: rgba(124,106,247,.12); display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; margin-bottom: 18px;
+  }
+  .feature-card h3 { font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
+  .feature-card p { font-size: .87rem; color: var(--muted); line-height: 1.65; }
+
+  /* Footer */
+  .footer { border-top: 1px solid var(--border); padding: 32px 48px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .footer-left { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .footer-right { font-size: .85rem; color: var(--muted); }
+
+  /* ─── EDITOR ─────────────────────────────────────── */
+  #editor-view {
+    display: none; height: 100vh; flex-direction: column;
+  }
+  #editor-view.active { display: flex; }
+
+  /* Editor top bar */
+  .editor-bar {
+    height: 48px; background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 16px; gap: 12px; flex-shrink: 0;
+  }
+  .editor-bar-logo { font-weight: 700; font-size: .95rem; display: flex; align-items: center; gap: 7px; margin-right: 12px; }
+  .editor-bar-logo .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .editor-tabs { display: flex; gap: 2px; flex: 1; overflow-x: auto; }
+  .tab {
+    display: flex; align-items: center; gap: 7px;
+    padding: 0 14px; height: 48px; font-size: .82rem; color: var(--muted);
+    cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap;
+    transition: all .15s; position: relative; font-family: var(--mono);
+  }
+  .tab:hover { color: var(--text); background: rgba(255,255,255,.03); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); background: rgba(124,106,247,.07); }
+  .tab .tab-close {
+    opacity: 0; width: 16px; height: 16px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .7rem; transition: all .15s;
+  }
+  .tab:hover .tab-close, .tab.active .tab-close { opacity: 1; }
+  .tab .tab-close:hover { background: rgba(255,255,255,.1); color: var(--red); }
+  .tab-icon { font-size: .85rem; }
+
+  /* Editor body */
+  .editor-body { flex: 1; display: flex; overflow: hidden; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 12px 14px; font-size: .75rem; font-weight: 700; letter-spacing: 1px;
+    color: var(--muted); text-transform: uppercase; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sidebar-actions { display: flex; gap: 4px; }
+  .icon-btn {
+    width: 24px; height: 24px; border-radius: 5px; border: none;
+    background: transparent; color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: .85rem;
+    transition: all .15s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,.07); color: var(--text); }
+  .sidebar-files { flex: 1; overflow-y: auto; padding: 6px; }
+  .file-item {
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+    border-radius: var(--radius-sm); cursor: pointer; font-size: .83rem;
+    font-family: var(--mono); transition: all .15s; color: var(--muted); position: relative;
+  }
+  .file-item:hover { background: rgba(255,255,255,.05); color: var(--text); }
+  .file-item.active { background: rgba(124,106,247,.12); color: var(--accent2); }
+  .file-item .file-ext { font-size: .7rem; padding: 1px 5px; border-radius: 3px; background: var(--surface2); color: var(--muted); }
+  .file-item .file-del {
+    margin-left: auto; opacity: 0; color: var(--red); font-size: .75rem;
+    width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;
+    border-radius: 3px; transition: all .15s;
+  }
+  .file-item:hover .file-del { opacity: 1; }
+  .file-item .file-del:hover { background: rgba(248,113,113,.15); }
+
+  /* New file modal */
+  .sidebar-new-file {
+    padding: 10px 12px; border-top: 1px solid var(--border);
+  }
+  .sidebar-new-file input {
+    width: 100%; padding: 7px 10px; border-radius: var(--radius-sm);
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    font-family: var(--mono); font-size: .82rem; outline: none;
+    transition: border-color .15s;
+  }
+  .sidebar-new-file input:focus { border-color: var(--accent); }
+  .sidebar-new-file input::placeholder { color: var(--muted2); }
+
+  /* Main editor area */
+  .editor-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .editor-code-area {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  #code-editor {
+    flex: 1; width: 100%; background: var(--bg); color: var(--text);
+    font-family: var(--mono); font-size: .88rem; line-height: 1.7;
+    border: none; outline: none; resize: none; padding: 20px 24px;
+    tab-size: 2; overflow-y: auto; caret-color: var(--accent2);
+  }
+  .editor-status {
+    height: 26px; background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 16px; gap: 20px;
+    font-size: .75rem; color: var(--muted); font-family: var(--mono); flex-shrink: 0;
+  }
+  .status-item { display: flex; align-items: center; gap: 5px; }
+  .status-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+
+  /* AI panel */
+  .ai-panel {
+    width: 340px; flex-shrink: 0; display: flex; flex-direction: column;
+    background: var(--surface); border-left: 1px solid var(--border);
+  }
+  .ai-panel-header {
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .ai-panel-title { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: .9rem; }
+  .ai-badge {
+    padding: 2px 8px; border-radius: 99px; font-size: .7rem; font-weight: 700;
+    background: rgba(124,106,247,.15); color: var(--accent2); border: 1px solid rgba(124,106,247,.2);
+    letter-spacing: .3px;
+  }
+  .ai-panel-actions { display: flex; gap: 4px; }
+  .ai-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .ai-msg {
+    max-width: 100%; border-radius: var(--radius); padding: 12px 14px; font-size: .85rem; line-height: 1.6;
+  }
+  .ai-msg.user {
+    background: rgba(124,106,247,.12); border: 1px solid rgba(124,106,247,.2); color: var(--text);
+    align-self: flex-end; max-width: 85%;
+  }
+  .ai-msg.ai {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text); align-self: flex-start;
+  }
+  .ai-msg .msg-label { font-size: .7rem; font-weight: 700; letter-spacing: .5px; margin-bottom: 5px; color: var(--muted); text-transform: uppercase; }
+  .ai-msg.user .msg-label { color: var(--accent2); }
+  .ai-msg pre {
+    margin: 8px 0; padding: 10px; border-radius: var(--radius-sm);
+    background: rgba(0,0,0,.3); font-family: var(--mono); font-size: .78rem;
+    overflow-x: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  .apply-btn {
+    margin-top: 8px; padding: 6px 12px; border-radius: var(--radius-sm);
+    background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.25);
+    color: var(--green); font-size: .78rem; font-weight: 600; cursor: pointer;
+    font-family: var(--font); transition: all .15s; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .apply-btn:hover { background: rgba(52,211,153,.2); }
+
+  .ai-typing {
+    display: flex; gap: 5px; padding: 4px 0; align-items: center;
+  }
+  .ai-typing span {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--muted);
+    animation: bounce .8s infinite;
+  }
+  .ai-typing span:nth-child(2) { animation-delay: .15s; }
+  .ai-typing span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+
+  /* AI input */
+  .ai-input-area {
+    padding: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;
+  }
+  .ai-context-toggle {
+    display: flex; gap: 6px; align-items: center;
+    font-size: .75rem; color: var(--muted);
+  }
+  .toggle-chip {
+    padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border);
+    background: transparent; cursor: pointer; color: var(--muted); font-size: .75rem;
+    font-family: var(--font); transition: all .15s;
+  }
+  .toggle-chip.on { background: rgba(124,106,247,.12); border-color: rgba(124,106,247,.3); color: var(--accent2); }
+  .ai-input-row { display: flex; gap: 8px; align-items: flex-end; }
+  .ai-input-row textarea {
+    flex: 1; min-height: 56px; max-height: 150px; padding: 10px 12px;
+    border-radius: var(--radius-sm); background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font); font-size: .85rem; outline: none; resize: none;
+    line-height: 1.5; transition: border-color .15s;
+  }
+  .ai-input-row textarea:focus { border-color: var(--accent); }
+  .ai-input-row textarea::placeholder { color: var(--muted2); }
+  .ai-send {
+    width: 38px; height: 38px; border-radius: var(--radius-sm); border: none;
+    background: var(--accent); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; transition: all .15s; flex-shrink: 0;
+  }
+  .ai-send:hover { background: var(--accent2); transform: translateY(-1px); }
+  .ai-send:disabled { opacity: .4; cursor: default; transform: none; }
+
+  /* Empty state */
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; color: var(--muted); font-size: .9rem;
+  }
+  .empty-state .icon { font-size: 2.5rem; opacity: .3; }
+  .empty-state p { font-size: .85rem; color: var(--muted2); }
+
+  /* Welcome screen in editor */
+  .editor-welcome {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 24px; padding: 40px; color: var(--muted);
+  }
+  .welcome-title { font-size: 1.3rem; font-weight: 600; color: var(--text); }
+  .welcome-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  /* Modal overlay */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+    z-index: 1000; display: flex; align-items: center; justify-content: center; opacity: 0;
+    pointer-events: none; transition: opacity .2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 28px; width: 440px; max-width: 95vw;
+    transform: translateY(12px); transition: transform .2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 6px; }
+  .modal p { font-size: .87rem; color: var(--muted); margin-bottom: 24px; }
+  .modal-input {
+    width: 100%; padding: 11px 14px; border-radius: var(--radius-sm);
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    font-family: var(--mono); font-size: .9rem; outline: none; margin-bottom: 16px;
+    transition: border-color .15s;
+  }
+  .modal-input:focus { border-color: var(--accent); }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* Run output */
+  .run-panel {
+    height: 160px; flex-shrink: 0; border-top: 1px solid var(--border);
+    background: #0a0a0d; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .run-panel-header {
+    height: 32px; padding: 0 14px; background: var(--surface2); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    font-size: .75rem; color: var(--muted); font-weight: 600; letter-spacing: .5px;
+  }
+  .run-panel-header span { text-transform: uppercase; }
+  #run-output {
+    flex: 1; overflow-y: auto; padding: 10px 14px; font-family: var(--mono); font-size: .8rem;
+    line-height: 1.7; color: #a0ffa0;
+  }
+  #run-output .err { color: var(--red); }
+  #run-output .info { color: var(--muted); }
+
+  /* Toasts */
+  #toast-container {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    padding: 12px 20px; border-radius: var(--radius-sm); font-size: .85rem; font-weight: 500;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    animation: slideIn .25s ease; min-width: 220px;
+  }
+  .toast.success { border-color: rgba(52,211,153,.3); background: rgba(52,211,153,.08); color: var(--green); }
+  .toast.error   { border-color: rgba(248,113,113,.3); background: rgba(248,113,113,.08); color: var(--red); }
+  @keyframes slideIn { from{transform:translateX(40px);opacity:0} to{transform:translateX(0);opacity:1} }
+
+  /* Responsive */
+  @media (max-width:768px) {
+    .nav { padding: 16px 20px; }
+    .nav-links { display: none; }
+    .features { padding: 60px 20px; }
+    .sidebar { width: 180px; }
+    .ai-panel { width: 280px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ LANDING ═══════════════════════════ -->
+<div id="landing">
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav-logo">
+      <div class="dot"></div>
+      Simple Code
+    </div>
+    <div class="nav-links">
+      <a onclick="scrollTo({top:document.querySelector('.features').offsetTop,behavior:'smooth'})">Features</a>
+      <a onclick="showEditor()">Editor</a>
+      <a href="#" onclick="toast('Simple Code is completely free — no account needed!','success')">Pricing</a>
+    </div>
+    <div class="nav-cta">
+      <button class="btn btn-ghost btn-sm" onclick="showEditor()">Open Editor</button>
+      <button class="btn btn-primary btn-sm" onclick="showEditor()">Launch Free ✦</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-badge">
+      <span class="pulse"></span>
+      AI-Powered · Free · No Login Required
+    </div>
+    <h1>Simple Code</h1>
+    <div class="hero-slogan">Coding is <span>Simple.</span></div>
+    <div class="hero-actions">
+      <button class="btn btn-primary" onclick="showEditor()">✦ &nbsp;Launch Editor — It's Free</button>
+      <button class="btn btn-ghost" onclick="scrollTo({top:document.querySelector('.features').offsetTop,behavior:'smooth'})">See Features →</button>
+    </div>
+    <div class="hero-preview">
+      <div class="preview-bar">
+        <div class="preview-dot" style="background:#ff5f57"></div>
+        <div class="preview-dot" style="background:#ffbd2e"></div>
+        <div class="preview-dot" style="background:#28ca41"></div>
+        <span class="title">main.py — Simple Code</span>
+      </div>
+      <div class="preview-body">
+        <div class="comment"># Simple Code AI — write code with AI assistance</div>
+        <br/>
+        <span class="keyword">def </span><span class="func">fibonacci</span>(n):<br/>
+        &nbsp;&nbsp;<span class="keyword">if</span> n &lt;= 1: <span class="keyword">return</span> n<br/>
+        &nbsp;&nbsp;<span class="keyword">return</span> <span class="func">fibonacci</span>(n<span class="num">-1</span>) + <span class="func">fibonacci</span>(n<span class="num">-2</span>)<br/><br/>
+
+        <div class="ai-line">
+          <div class="ai-label">✦ AI Suggestion</div>
+          <span class="comment"># Optimized with memoization:</span><br/>
+          <span class="keyword">from</span> functools <span class="keyword">import</span> lru_cache<br/>
+          <span class="keyword">@</span><span class="func">lru_cache</span>(maxsize=<span class="keyword">None</span>)<br/>
+          <span class="keyword">def </span><span class="func">fibonacci</span>(n): ...
+        </div>
+        <br/>
+        <span class="func">print</span>(<span class="str">"Answer:"</span>, <span class="func">fibonacci</span>(<span class="num">10</span>))
+        &nbsp;&nbsp;<span class="comment"># → 55</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features">
+    <div class="section-label">Why Simple Code</div>
+    <div class="section-title">Everything you need, nothing you don't.</div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">✦</div>
+        <h3>AI Code Assistant</h3>
+        <p>Ask questions, generate functions, fix bugs — all powered by state-of-the-art AI, right in the editor.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📁</div>
+        <h3>File Management</h3>
+        <p>Create, edit, and organize code files of any type. Your entire project lives in one clean workspace.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>Instant & Free</h3>
+        <p>No account. No credit card. No setup. Open the editor and start writing code in seconds.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎨</div>
+        <h3>Beautiful by Design</h3>
+        <p>A focused, distraction-free environment that makes coding feel as good as it should.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <h3>Context-Aware AI</h3>
+        <p>The AI reads your current file and gives suggestions that actually fit your code — not generic templates.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🚀</div>
+        <h3>Multi-Language</h3>
+        <p>Python, JavaScript, TypeScript, HTML, CSS, Go, Rust and more — Simple Code works with any language.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-left">
+      <div class="dot" style="width:6px;height:6px;border-radius:50%;background:var(--accent)"></div>
+      Simple Code
+    </div>
+    <div class="footer-right">Coding is Simple. · Free forever.</div>
+  </footer>
+</div>
+
+
+<!-- ═══════════════════════════ EDITOR ═══════════════════════════ -->
+<div id="editor-view">
+
+  <!-- Top bar -->
+  <div class="editor-bar">
+    <div class="editor-bar-logo" onclick="showLanding()" style="cursor:pointer;user-select:none">
+      <div class="dot"></div>
+      Simple Code
+    </div>
+    <div class="editor-tabs" id="editor-tabs"></div>
+    <div style="display:flex;gap:8px;margin-left:12px;flex-shrink:0">
+      <button class="btn btn-ghost btn-sm" onclick="saveCurrentFile()">💾 Save</button>
+      <button class="btn btn-primary btn-sm" onclick="showRunPanel()">▶ Run</button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="editor-body">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        Files
+        <div class="sidebar-actions">
+          <button class="icon-btn" title="New File" onclick="openNewFileModal()">＋</button>
+          <button class="icon-btn" title="New Folder" onclick="toast('Folder support coming soon!','success')">📂</button>
+        </div>
+      </div>
+      <div class="sidebar-files" id="sidebar-files"></div>
+    </div>
+
+    <!-- Main editor -->
+    <div class="editor-main">
+      <div class="editor-code-area" id="editor-code-area">
+        <!-- Welcome or editor here -->
+        <div class="editor-welcome" id="editor-welcome">
+          <div style="font-size:2.5rem;opacity:.15">📄</div>
+          <div class="welcome-title">Start a new file</div>
+          <div style="font-size:.85rem;color:var(--muted2)">Create a file from the sidebar or pick a template below.</div>
+          <div class="welcome-actions">
+            <button class="btn btn-ghost btn-sm" onclick="newFileFromTemplate('main.py','# Python\nprint(\"Hello, World!\")')">Python</button>
+            <button class="btn btn-ghost btn-sm" onclick="newFileFromTemplate('index.js','// JavaScript\nconsole.log(\"Hello, World!\");')">JavaScript</button>
+            <button class="btn btn-ghost btn-sm" onclick="newFileFromTemplate('index.html','<!DOCTYPE html>\n<html>\n<head><title>My Page</title></head>\n<body>\n  <h1>Hello, World!</h1>\n</body>\n</html>')">HTML</button>
+            <button class="btn btn-ghost btn-sm" onclick="newFileFromTemplate('main.ts','// TypeScript\nconst greet = (name: string): string => `Hello, ${name}!`;\nconsole.log(greet(\"World\"));')">TypeScript</button>
+            <button class="btn btn-ghost btn-sm" onclick="newFileFromTemplate('main.go','package main\n\nimport \"fmt\"\n\nfunc main() {\n    fmt.Println(\"Hello, World!\")\n}')">Go</button>
+            <button class="btn btn-ghost btn-sm" onclick="newFileFromTemplate('styles.css','/* CSS */\nbody {\n  font-family: sans-serif;\n  margin: 0;\n  padding: 20px;\n}')">CSS</button>
+          </div>
+        </div>
+        <textarea id="code-editor" spellcheck="false" style="display:none" placeholder="Start coding..." oninput="onCodeChange()"></textarea>
+      </div>
+
+      <!-- Run panel (hidden by default) -->
+      <div class="run-panel" id="run-panel" style="display:none">
+        <div class="run-panel-header">
+          <span>Output</span>
+          <div style="display:flex;gap:6px">
+            <button class="icon-btn" onclick="clearRunOutput()" title="Clear">🗑</button>
+            <button class="icon-btn" onclick="hideRunPanel()" title="Close">✕</button>
+          </div>
+        </div>
+        <div id="run-output"><span class="info">// Output will appear here after clicking Run</span></div>
+      </div>
+
+      <!-- Status bar -->
+      <div class="editor-status">
+        <span class="status-item"><span class="status-dot"></span> <span id="status-lang">Plain Text</span></span>
+        <span class="status-item" id="status-pos">Ln 1, Col 1</span>
+        <span class="status-item" id="status-chars">0 chars</span>
+        <span class="status-item" style="margin-left:auto;color:var(--accent2)">✦ AI Ready</span>
+      </div>
+    </div>
+
+    <!-- AI Panel -->
+    <div class="ai-panel">
+      <div class="ai-panel-header">
+        <div class="ai-panel-title">
+          ✦ AI Assistant
+          <span class="ai-badge">Free</span>
+        </div>
+        <div class="ai-panel-actions">
+          <button class="icon-btn" title="Clear chat" onclick="clearChat()">🗑</button>
+          <button class="icon-btn" title="Settings" onclick="toast('AI model: cohere/north-mini-code · Provider: OpenRouter','success')">⚙</button>
+        </div>
+      </div>
+      <div class="ai-messages" id="ai-messages">
+        <div class="ai-msg ai">
+          <div class="msg-label">✦ Assistant</div>
+          Hi! I'm your AI coding assistant. Ask me to write code, explain concepts, fix bugs, or improve your current file. I can see what you're working on!
+        </div>
+      </div>
+      <div class="ai-input-area">
+        <div class="ai-context-toggle">
+          <span>Include:</span>
+          <button class="toggle-chip on" id="toggle-file" onclick="toggleCtx('file')">Current file</button>
+          <button class="toggle-chip" id="toggle-selection" onclick="toggleCtx('selection')">Selection</button>
+        </div>
+        <div class="ai-input-row">
+          <textarea id="ai-input" placeholder="Ask AI anything..." rows="2" onkeydown="handleAiKey(event)"></textarea>
+          <button class="ai-send" id="ai-send-btn" onclick="sendAiMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════ NEW FILE MODAL ═══════════════ -->
+<div class="modal-overlay" id="new-file-modal" onclick="closeNewFileModal(event)">
+  <div class="modal">
+    <h2>New File</h2>
+    <p>Enter a filename with extension (e.g. <code style="color:var(--accent2)">main.py</code>, <code style="color:var(--accent2)">index.js</code>)</p>
+    <input class="modal-input" id="new-file-name" placeholder="filename.ext" onkeydown="handleNewFileKey(event)" />
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeNewFileModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="createNewFile()">Create File</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TOAST CONTAINER ═══════════════ -->
+<div id="toast-container"></div>
+
+<script>
+// ═══════════════════════════ STATE ═══════════════════════════
+const OR_KEY = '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';
+const OR_MODEL = 'cohere/command-r-plus-08-2024'; // fallback-friendly
+const AI_MODEL = 'cohere/north-mini-code:free';
+
+let files = {}; // { filename: content }
+let openTabs = []; // ordered list of open filenames
+let activeFile = null;
+let ctxFile = true, ctxSelection = false;
+let aiTyping = false;
+
+// ═══════════════════════════ LANDING / EDITOR TOGGLE ═══════════════════════════
+function showEditor() {
+  document.getElementById('landing').style.display = 'none';
+  const ev = document.getElementById('editor-view');
+  ev.style.display = 'flex';
+  ev.classList.add('active');
+  renderSidebar();
+  renderTabs();
+}
+
+function showLanding() {
+  document.getElementById('editor-view').style.display = 'none';
+  document.getElementById('landing').style.display = 'flex';
+}
+
+// ═══════════════════════════ FILE MANAGEMENT ═══════════════════════════
+function langFromExt(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const map = {
+    py:'Python', js:'JavaScript', ts:'TypeScript', html:'HTML', css:'CSS',
+    json:'JSON', md:'Markdown', go:'Go', rs:'Rust', java:'Java',
+    cpp:'C++', c:'C', rb:'Ruby', php:'PHP', sh:'Shell', txt:'Plain Text',
+    sql:'SQL', yaml:'YAML', yml:'YAML', toml:'TOML', xml:'XML',
+  };
+  return map[ext] || 'Plain Text';
+}
+
+function iconFromExt(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const map = {
+    py:'🐍', js:'🟨', ts:'🔷', html:'🌐', css:'🎨', json:'📋',
+    md:'📝', go:'🔵', rs:'🦀', java:'☕', cpp:'⚙', c:'⚙',
+    rb:'💎', php:'🐘', sh:'📜', sql:'🗃', yaml:'📄', yml:'📄',
+  };
+  return map[ext] || '📄';
+}
+
+function renderSidebar() {
+  const container = document.getElementById('sidebar-files');
+  const names = Object.keys(files);
+  if (names.length === 0) {
+    container.innerHTML = '<div style="padding:20px 12px;font-size:.8rem;color:var(--muted2);text-align:center">No files yet.<br/>Click + to create one.</div>';
+    return;
+  }
+  container.innerHTML = names.map(name => `
+    <div class="file-item ${name === activeFile ? 'active' : ''}" onclick="openFile('${escHtml(name)}')">
+      <span>${iconFromExt(name)}</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(name)}</span>
+      <span class="file-del" onclick="event.stopPropagation();deleteFile('${escHtml(name)}')" title="Delete">✕</span>
+    </div>
+  `).join('');
+}
+
+function renderTabs() {
+  const container = document.getElementById('editor-tabs');
+  container.innerHTML = openTabs.map(name => `
+    <div class="tab ${name === activeFile ? 'active' : ''}" onclick="openFile('${escHtml(name)}')">
+      <span class="tab-icon">${iconFromExt(name)}</span>
+      <span>${escHtml(name)}</span>
+      <span class="tab-close" onclick="event.stopPropagation();closeTab('${escHtml(name)}')">✕</span>
+    </div>
+  `).join('');
+}
+
+function openFile(name) {
+  if (!files.hasOwnProperty(name)) return;
+  activeFile = name;
+  if (!openTabs.includes(name)) openTabs.push(name);
+  const editor = document.getElementById('code-editor');
+  const welcome = document.getElementById('editor-welcome');
+  editor.style.display = 'block';
+  welcome.style.display = 'none';
+  editor.value = files[name];
+  updateStatus();
+  renderSidebar();
+  renderTabs();
+}
+
+function saveCurrentFile() {
+  if (!activeFile) { toast('No file open to save.', 'error'); return; }
+  files[activeFile] = document.getElementById('code-editor').value;
+  persistFiles();
+  toast(`Saved ${activeFile}`, 'success');
+}
+
+function closeTab(name) {
+  const idx = openTabs.indexOf(name);
+  openTabs.splice(idx, 1);
+  if (activeFile === name) {
+    if (openTabs.length > 0) {
+      openFile(openTabs[Math.min(idx, openTabs.length - 1)]);
+    } else {
+      activeFile = null;
+      document.getElementById('code-editor').style.display = 'none';
+      document.getElementById('editor-welcome').style.display = 'flex';
+    }
+  }
+  renderTabs();
+  renderSidebar();
+}
+
+function deleteFile(name) {
+  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  delete files[name];
+  if (openTabs.includes(name)) closeTab(name);
+  persistFiles();
+  renderSidebar();
+  toast(`Deleted ${name}`, 'error');
+}
+
+function createNewFile() {
+  const input = document.getElementById('new-file-name');
+  let name = input.value.trim();
+  if (!name) { toast('Please enter a filename.', 'error'); return; }
+  if (!name.includes('.')) name += '.txt';
+  if (files.hasOwnProperty(name)) { toast(`"${name}" already exists.`, 'error'); return; }
+  files[name] = '';
+  persistFiles();
+  closeNewFileModal();
+  renderSidebar();
+  openFile(name);
+  toast(`Created ${name}`, 'success');
+  setTimeout(() => document.getElementById('code-editor').focus(), 100);
+}
+
+function newFileFromTemplate(name, content) {
+  if (files.hasOwnProperty(name)) {
+    openFile(name); return;
+  }
+  files[name] = content;
+  persistFiles();
+  renderSidebar();
+  openFile(name);
+  toast(`Created ${name}`, 'success');
+}
+
+function onCodeChange() {
+  if (activeFile) {
+    files[activeFile] = document.getElementById('code-editor').value;
+  }
+  updateStatus();
+}
+
+function updateStatus() {
+  const editor = document.getElementById('code-editor');
+  const val = editor.value;
+  const lines = val.split('\n');
+  const pos = editor.selectionStart;
+  let row = 1, col = 1;
+  let chars = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (chars + lines[i].length >= pos) { row = i + 1; col = pos - chars + 1; break; }
+    chars += lines[i].length + 1;
+  }
+  document.getElementById('status-pos').textContent = `Ln ${row}, Col ${col}`;
+  document.getElementById('status-chars').textContent = `${val.length} chars`;
+  document.getElementById('status-lang').textContent = activeFile ? langFromExt(activeFile) : 'Plain Text';
+}
+
+document.getElementById('code-editor').addEventListener('keydown', function(e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const start = this.selectionStart, end = this.selectionEnd;
+    this.value = this.value.substring(0, start) + '  ' + this.value.substring(end);
+    this.selectionStart = this.selectionEnd = start + 2;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveCurrentFile(); }
+  updateStatus();
+});
+document.getElementById('code-editor').addEventListener('click', updateStatus);
+
+// ═══════════════════════════ MODALS ═══════════════════════════
+function openNewFileModal() {
+  const m = document.getElementById('new-file-modal');
+  m.classList.add('open');
+  setTimeout(() => document.getElementById('new-file-name').focus(), 100);
+}
+function closeNewFileModal(e) {
+  if (e && e.target !== document.getElementById('new-file-modal')) return;
+  document.getElementById('new-file-modal').classList.remove('open');
+  document.getElementById('new-file-name').value = '';
+}
+function handleNewFileKey(e) {
+  if (e.key === 'Enter') createNewFile();
+  if (e.key === 'Escape') closeNewFileModal();
+}
+
+// ═══════════════════════════ RUN PANEL ═══════════════════════════
+function showRunPanel() {
+  const panel = document.getElementById('run-panel');
+  panel.style.display = 'flex';
+  panel.style.flexDirection = 'column';
+  if (!activeFile) { appendRunOutput('// No file open. Create a file first.', 'info'); return; }
+  const code = document.getElementById('code-editor').value;
+  const ext = activeFile.split('.').pop().toLowerCase();
+  const out = document.getElementById('run-output');
+  out.innerHTML = `<span class="info">// Running ${activeFile}...</span>\n`;
+
+  if (ext === 'js') {
+    try {
+      const logs = [];
+      const origLog = console.log;
+      console.log = (...args) => { logs.push(args.map(String).join(' ')); origLog.apply(console, args); };
+      eval(code); // eslint-disable-line
+      console.log = origLog;
+      if (logs.length === 0) logs.push('(no output)');
+      logs.forEach(l => appendRunOutput(l, ''));
+    } catch (err) {
+      appendRunOutput(err.toString(), 'err');
+    }
+  } else if (ext === 'html') {
+    const win = window.open('', '_blank');
+    if (win) { win.document.write(code); win.document.close(); }
+    appendRunOutput('// HTML preview opened in new tab.', 'info');
+  } else {
+    appendRunOutput(`// Running ${ext.toUpperCase()} locally is not supported in the browser.`, 'info');
+    appendRunOutput(`// Tip: Ask the AI to convert your code to JavaScript for in-browser execution!`, 'info');
+  }
+}
+function appendRunOutput(text, cls) {
+  const out = document.getElementById('run-output');
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = text;
+  out.appendChild(line);
+  out.scrollTop = out.scrollHeight;
+}
+function clearRunOutput() { document.getElementById('run-output').innerHTML = '<span class="info">// Cleared.</span>'; }
+function hideRunPanel() { document.getElementById('run-panel').style.display = 'none'; }
+
+// ═══════════════════════════ AI PANEL ═══════════════════════════
+function toggleCtx(which) {
+  if (which === 'file') {
+    ctxFile = !ctxFile;
+    document.getElementById('toggle-file').classList.toggle('on', ctxFile);
+  } else {
+    ctxSelection = !ctxSelection;
+    document.getElementById('toggle-selection').classList.toggle('on', ctxSelection);
+  }
+}
+
+function handleAiKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAiMessage(); }
+}
+
+function clearChat() {
+  document.getElementById('ai-messages').innerHTML = `
+    <div class="ai-msg ai">
+      <div class="msg-label">✦ Assistant</div>
+      Chat cleared. Ask me anything!
+    </div>`;
+}
+
+async function sendAiMessage() {
+  if (aiTyping) return;
+  const input = document.getElementById('ai-input');
+  const userText = input.value.trim();
+  if (!userText) return;
+
+  input.value = '';
+  appendAiMsg('user', userText);
+  aiTyping = true;
+  document.getElementById('ai-send-btn').disabled = true;
+
+  // Build context
+  let systemPrompt = `You are an expert AI coding assistant embedded inside Simple Code, a minimalist browser-based code editor.
+Your goal is to write clean, working, well-commented code and give direct, helpful answers.
+When you output code, wrap it in triple backticks with the language name. Be concise and practical.
+If you suggest code to replace the current file, say "Here is the updated file:" before the code block.`;
+
+  let userContent = userText;
+
+  if (ctxFile && activeFile && files[activeFile]) {
+    userContent += `\n\n---\nCurrent file: ${activeFile}\n\`\`\`\n${files[activeFile]}\n\`\`\``;
+  } else if (ctxSelection) {
+    const editor = document.getElementById('code-editor');
+    const sel = editor.value.substring(editor.selectionStart, editor.selectionEnd);
+    if (sel) userContent += `\n\n---\nSelected code:\n\`\`\`\n${sel}\n\`\`\``;
+  }
+
+  // Show typing
+  const typingId = 'typing-' + Date.now();
+  const typingEl = document.createElement('div');
+  typingEl.className = 'ai-msg ai';
+  typingEl.id = typingId;
+  typingEl.innerHTML = `<div class="msg-label">✦ Assistant</div><div class="ai-typing"><span></span><span></span><span></span></div>`;
+  document.getElementById('ai-messages').appendChild(typingEl);
+  typingEl.scrollIntoView({ behavior: 'smooth' });
+
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${OR_KEY}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': window.location.href,
+        'X-Title': 'Simple Code',
+      },
+      body: JSON.stringify({
+        model: AI_MODEL,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userContent }
+        ],
+        stream: false,
+        max_tokens: 2048,
+      })
+    });
+
+    const data = await res.json();
+
+    typingEl.remove();
+
+    if (data.error) {
+      appendAiMsg('ai', `⚠ API error: ${data.error.message || JSON.stringify(data.error)}`);
+    } else {
+      const reply = data.choices?.[0]?.message?.content || '(empty response)';
+      appendAiMsg('ai', reply, true);
+    }
+  } catch (err) {
+    typingEl.remove();
+    appendAiMsg('ai', `⚠ Network error: ${err.message}`);
+  }
+
+  aiTyping = false;
+  document.getElementById('ai-send-btn').disabled = false;
+  input.focus();
+}
+
+function appendAiMsg(role, text, parse = false) {
+  const container = document.getElementById('ai-messages');
+  const el = document.createElement('div');
+  el.className = `ai-msg ${role}`;
+
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.textContent = role === 'user' ? '▸ You' : '✦ Assistant';
+  el.appendChild(label);
+
+  if (parse && role === 'ai') {
+    el.appendChild(renderAiMarkdown(text));
+  } else {
+    const body = document.createElement('div');
+    body.textContent = text;
+    el.appendChild(body);
+  }
+
+  container.appendChild(el);
+  el.scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderAiMarkdown(text) {
+  const wrapper = document.createElement('div');
+  // Split on code blocks
+  const parts = text.split(/(```[\s\S]*?```)/g);
+  parts.forEach(part => {
+    if (part.startsWith('```')) {
+      const inner = part.slice(3, -3);
+      const nlIdx = inner.indexOf('\n');
+      const lang = nlIdx > -1 ? inner.slice(0, nlIdx).trim() : '';
+      const code = nlIdx > -1 ? inner.slice(nlIdx + 1) : inner;
+
+      const pre = document.createElement('pre');
+      const codeEl = document.createElement('code');
+      codeEl.textContent = code;
+      if (lang) codeEl.className = `language-${lang}`;
+      pre.appendChild(codeEl);
+      wrapper.appendChild(pre);
+
+      // Apply button
+      if (activeFile && code.trim()) {
+        const applyBtn = document.createElement('button');
+        applyBtn.className = 'apply-btn';
+        applyBtn.innerHTML = '✓ Apply to ' + escHtml(activeFile);
+        applyBtn.onclick = () => {
+          document.getElementById('code-editor').value = code;
+          files[activeFile] = code;
+          persistFiles();
+          toast(`Applied to ${activeFile}`, 'success');
+          applyBtn.textContent = '✓ Applied!';
+          applyBtn.disabled = true;
+        };
+        wrapper.appendChild(applyBtn);
+      }
+    } else if (part.trim()) {
+      // Convert inline code and line breaks
+      const div = document.createElement('div');
+      div.style.whiteSpace = 'pre-wrap';
+      div.style.wordBreak = 'break-word';
+      div.textContent = part;
+      wrapper.appendChild(div);
+    }
+  });
+  // Highlight
+  wrapper.querySelectorAll('pre code').forEach(el => {
+    try { hljs.highlightElement(el); } catch(e) {}
+  });
+  return wrapper;
+}
+
+// ═══════════════════════════ PERSISTENCE ═══════════════════════════
+function persistFiles() {
+  try { localStorage.setItem('simplecode_files', JSON.stringify(files)); } catch(e) {}
+}
+function loadFiles() {
+  try {
+    const saved = localStorage.getItem('simplecode_files');
+    if (saved) files = JSON.parse(saved);
+  } catch(e) {}
+}
+
+// ═══════════════════════════ TOASTS ═══════════════════════════
+function toast(msg, type = '') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ═══════════════════════════ UTILS ═══════════════════════════
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ═══════════════════════════ INIT ═══════════════════════════
+loadFiles();
+</script>
+</body>
+</html>
