@@ -237,6 +237,22 @@
   .file-item:hover .file-del { opacity: 1; }
   .file-item .file-del:hover { background: rgba(248,113,113,.15); }
 
+  .folder-item {
+    display: flex; align-items: center; gap: 7px; padding: 7px 10px;
+    border-radius: var(--radius-sm); cursor: pointer; font-size: .83rem;
+    font-family: var(--mono); transition: all .15s; color: var(--muted);
+    user-select: none;
+  }
+  .folder-item:hover { background: rgba(255,255,255,.04); color: var(--text); }
+  .folder-arrow { font-size: .6rem; width: 10px; flex-shrink: 0; opacity: .6; }
+  .folder-item .file-del {
+    margin-left: auto; opacity: 0; color: var(--red); font-size: .75rem;
+    width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;
+    border-radius: 3px; transition: all .15s;
+  }
+  .folder-item:hover .file-del { opacity: 1; }
+  .folder-item .file-del:hover { background: rgba(248,113,113,.15); }
+
   /* New file modal */
   .sidebar-new-file {
     padding: 10px 12px; border-top: 1px solid var(--border);
@@ -572,7 +588,7 @@
         Files
         <div class="sidebar-actions">
           <button class="icon-btn" title="New File" onclick="openNewFileModal()">＋</button>
-          <button class="icon-btn" title="New Folder" onclick="toast('Folder support coming soon!','success')">📂</button>
+          <button class="icon-btn" title="New Folder" onclick="openNewFolderModal()">📂</button>
         </div>
       </div>
       <div class="sidebar-files" id="sidebar-files"></div>
@@ -657,11 +673,24 @@
 <div class="modal-overlay" id="new-file-modal" onclick="closeNewFileModal(event)">
   <div class="modal">
     <h2>New File</h2>
-    <p>Enter a filename with extension (e.g. <code style="color:var(--accent2)">main.py</code>, <code style="color:var(--accent2)">index.js</code>)</p>
-    <input class="modal-input" id="new-file-name" placeholder="filename.ext" onkeydown="handleNewFileKey(event)" />
+    <p>Enter a filename with extension (e.g. <code style="color:var(--accent2)">main.py</code>). Use <code style="color:var(--accent2)">folder/file.ext</code> to create inside a folder.</p>
+    <input class="modal-input" id="new-file-name" placeholder="filename.ext or folder/file.ext" onkeydown="handleNewFileKey(event)" />
     <div class="modal-footer">
       <button class="btn btn-ghost btn-sm" onclick="closeNewFileModal()">Cancel</button>
       <button class="btn btn-primary btn-sm" onclick="createNewFile()">Create File</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ NEW FOLDER MODAL ═══════════════ -->
+<div class="modal-overlay" id="new-folder-modal" onclick="closeNewFolderModal(event)">
+  <div class="modal">
+    <h2>New Folder</h2>
+    <p>Enter a folder name. You can nest folders using <code style="color:var(--accent2)">parent/child</code>.</p>
+    <input class="modal-input" id="new-folder-name" placeholder="folder-name" onkeydown="handleNewFolderKey(event)" />
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeNewFolderModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="createNewFolder()">Create Folder</button>
     </div>
   </div>
 </div>
@@ -672,14 +701,46 @@
 <script>
 // ═══════════════════════════ STATE ═══════════════════════════
 const OR_KEY = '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';
-const OR_MODEL = 'cohere/command-r-plus-08-2024'; // fallback-friendly
 const AI_MODEL = 'cohere/north-mini-code:free';
 
-let files = {}; // { filename: content }
-let openTabs = []; // ordered list of open filenames
+let files   = {};        // { 'path/to/file.ext': content }
+let folders = new Set(); // explicit empty folders
+let collapsedFolders = new Set();
+let openTabs = [];
 let activeFile = null;
 let ctxFile = true, ctxSelection = false;
 let aiTyping = false;
+
+// ═══════════════════════════ HELPERS ═══════════════════════════
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function langFromExt(name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  return ({py:'Python',js:'JavaScript',ts:'TypeScript',html:'HTML',css:'CSS',
+    json:'JSON',md:'Markdown',go:'Go',rs:'Rust',java:'Java',cpp:'C++',c:'C',
+    rb:'Ruby',php:'PHP',sh:'Shell',txt:'Plain Text',sql:'SQL',yaml:'YAML',
+    yml:'YAML',toml:'TOML',xml:'XML',jsx:'JavaScript',tsx:'TypeScript',
+    vue:'Vue',svelte:'Svelte',kt:'Kotlin',swift:'Swift',dart:'Dart',
+  })[ext] || 'Plain Text';
+}
+
+function iconFromExt(name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  return ({py:'🐍',js:'🟨',ts:'🔷',jsx:'🟨',tsx:'🔷',html:'🌐',css:'🎨',
+    json:'📋',md:'📝',go:'🔵',rs:'🦀',java:'☕',cpp:'⚙',c:'⚙',rb:'💎',
+    php:'🐘',sh:'📜',sql:'🗃',yaml:'📄',yml:'📄',vue:'💚',svelte:'🔥',
+    kt:'🟣',swift:'🟠',dart:'💙',
+  })[ext] || '📄';
+}
+
+// Valid filename pattern (has an extension or is explicitly a known file)
+const FILENAME_RE = /^[\w\-. ]+\.[a-zA-Z0-9]{1,10}$/;
+function looksLikeFilename(s) {
+  s = s.trim().replace(/[`*_"']/g, '');
+  return FILENAME_RE.test(s) && !s.startsWith('.');
+}
 
 // ═══════════════════════════ LANDING / EDITOR TOGGLE ═══════════════════════════
 function showEditor() {
@@ -690,59 +751,109 @@ function showEditor() {
   renderSidebar();
   renderTabs();
 }
-
 function showLanding() {
   document.getElementById('editor-view').style.display = 'none';
   document.getElementById('landing').style.display = 'flex';
 }
 
-// ═══════════════════════════ FILE MANAGEMENT ═══════════════════════════
-function langFromExt(name) {
-  const ext = name.split('.').pop().toLowerCase();
-  const map = {
-    py:'Python', js:'JavaScript', ts:'TypeScript', html:'HTML', css:'CSS',
-    json:'JSON', md:'Markdown', go:'Go', rs:'Rust', java:'Java',
-    cpp:'C++', c:'C', rb:'Ruby', php:'PHP', sh:'Shell', txt:'Plain Text',
-    sql:'SQL', yaml:'YAML', yml:'YAML', toml:'TOML', xml:'XML',
-  };
-  return map[ext] || 'Plain Text';
+// ═══════════════════════════ FILE & FOLDER MANAGEMENT ═══════════════════════════
+
+/** Build tree: { 'src': { _files: ['src/main.py'], _folders: {} }, ... } */
+function buildTree() {
+  const root = { _files: [], _folders: {} };
+
+  // Add all explicit folders
+  folders.forEach(f => {
+    const parts = f.split('/');
+    let node = root;
+    parts.forEach(p => {
+      if (!node._folders[p]) node._folders[p] = { _files: [], _folders: {} };
+      node = node._folders[p];
+    });
+  });
+
+  // Place files
+  Object.keys(files).forEach(path => {
+    const parts = path.split('/');
+    if (parts.length === 1) {
+      root._files.push(path);
+    } else {
+      let node = root;
+      for (let i = 0; i < parts.length - 1; i++) {
+        const p = parts[i];
+        if (!node._folders[p]) node._folders[p] = { _files: [], _folders: {} };
+        node = node._folders[p];
+      }
+      node._files.push(path);
+    }
+  });
+
+  return root;
 }
 
-function iconFromExt(name) {
-  const ext = name.split('.').pop().toLowerCase();
-  const map = {
-    py:'🐍', js:'🟨', ts:'🔷', html:'🌐', css:'🎨', json:'📋',
-    md:'📝', go:'🔵', rs:'🦀', java:'☕', cpp:'⚙', c:'⚙',
-    rb:'💎', php:'🐘', sh:'📜', sql:'🗃', yaml:'📄', yml:'📄',
-  };
-  return map[ext] || '📄';
+function renderTree(node, prefix, depth) {
+  let html = '';
+  const indent = depth * 14;
+
+  // Folders first
+  Object.keys(node._folders).sort().forEach(folderName => {
+    const fullPath = prefix ? `${prefix}/${folderName}` : folderName;
+    const collapsed = collapsedFolders.has(fullPath);
+    const child = node._folders[folderName];
+    const childCount = child._files.length + Object.keys(child._folders).length;
+    html += `<div class="folder-item" style="padding-left:${indent + 6}px" onclick="toggleFolder('${escHtml(fullPath)}')">
+      <span class="folder-arrow">${collapsed ? '▶' : '▼'}</span>
+      <span>📁</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(folderName)}</span>
+      <span style="font-size:.7rem;color:var(--muted2);margin-right:4px">${childCount}</span>
+      <span class="file-del" onclick="event.stopPropagation();deleteFolder('${escHtml(fullPath)}')" title="Delete folder">✕</span>
+    </div>`;
+    if (!collapsed) {
+      html += renderTree(child, fullPath, depth + 1);
+    }
+  });
+
+  // Files
+  node._files.sort().forEach(filePath => {
+    const fileName = filePath.split('/').pop();
+    const isActive = filePath === activeFile;
+    html += `<div class="file-item ${isActive ? 'active' : ''}" style="padding-left:${indent + 6}px" onclick="openFile('${escHtml(filePath)}')">
+      <span>${iconFromExt(fileName)}</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(filePath)}">${escHtml(fileName)}</span>
+      <span class="file-del" onclick="event.stopPropagation();deleteFile('${escHtml(filePath)}')" title="Delete">✕</span>
+    </div>`;
+  });
+
+  return html;
 }
 
 function renderSidebar() {
   const container = document.getElementById('sidebar-files');
-  const names = Object.keys(files);
-  if (names.length === 0) {
+  const hasContent = Object.keys(files).length > 0 || folders.size > 0;
+  if (!hasContent) {
     container.innerHTML = '<div style="padding:20px 12px;font-size:.8rem;color:var(--muted2);text-align:center">No files yet.<br/>Click + to create one.</div>';
     return;
   }
-  container.innerHTML = names.map(name => `
-    <div class="file-item ${name === activeFile ? 'active' : ''}" onclick="openFile('${escHtml(name)}')">
-      <span>${iconFromExt(name)}</span>
-      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(name)}</span>
-      <span class="file-del" onclick="event.stopPropagation();deleteFile('${escHtml(name)}')" title="Delete">✕</span>
-    </div>
-  `).join('');
+  const tree = buildTree();
+  container.innerHTML = renderTree(tree, '', 0);
 }
 
 function renderTabs() {
   const container = document.getElementById('editor-tabs');
-  container.innerHTML = openTabs.map(name => `
-    <div class="tab ${name === activeFile ? 'active' : ''}" onclick="openFile('${escHtml(name)}')">
-      <span class="tab-icon">${iconFromExt(name)}</span>
-      <span>${escHtml(name)}</span>
+  container.innerHTML = openTabs.map(name => {
+    const label = name.split('/').pop();
+    return `<div class="tab ${name === activeFile ? 'active' : ''}" onclick="openFile('${escHtml(name)}')" title="${escHtml(name)}">
+      <span class="tab-icon">${iconFromExt(label)}</span>
+      <span>${escHtml(label)}</span>
       <span class="tab-close" onclick="event.stopPropagation();closeTab('${escHtml(name)}')">✕</span>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
+}
+
+function toggleFolder(path) {
+  if (collapsedFolders.has(path)) collapsedFolders.delete(path);
+  else collapsedFolders.add(path);
+  renderSidebar();
 }
 
 function openFile(name) {
@@ -750,9 +861,8 @@ function openFile(name) {
   activeFile = name;
   if (!openTabs.includes(name)) openTabs.push(name);
   const editor = document.getElementById('code-editor');
-  const welcome = document.getElementById('editor-welcome');
+  document.getElementById('editor-welcome').style.display = 'none';
   editor.style.display = 'block';
-  welcome.style.display = 'none';
   editor.value = files[name];
   updateStatus();
   renderSidebar();
@@ -762,7 +872,7 @@ function openFile(name) {
 function saveCurrentFile() {
   if (!activeFile) { toast('No file open to save.', 'error'); return; }
   files[activeFile] = document.getElementById('code-editor').value;
-  persistFiles();
+  persist();
   toast(`Saved ${activeFile}`, 'success');
 }
 
@@ -786,56 +896,98 @@ function deleteFile(name) {
   if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
   delete files[name];
   if (openTabs.includes(name)) closeTab(name);
-  persistFiles();
+  persist();
   renderSidebar();
   toast(`Deleted ${name}`, 'error');
 }
 
+function deleteFolder(path) {
+  const children = Object.keys(files).filter(f => f.startsWith(path + '/'));
+  const msg = children.length
+    ? `Delete folder "${path}" and its ${children.length} file(s)? This cannot be undone.`
+    : `Delete folder "${path}"?`;
+  if (!confirm(msg)) return;
+  children.forEach(f => {
+    delete files[f];
+    openTabs = openTabs.filter(t => t !== f);
+  });
+  folders.delete(path);
+  if (activeFile && activeFile.startsWith(path + '/')) {
+    activeFile = null;
+    document.getElementById('code-editor').style.display = 'none';
+    document.getElementById('editor-welcome').style.display = 'flex';
+  }
+  persist();
+  renderSidebar();
+  renderTabs();
+  toast(`Deleted ${path}/`, 'error');
+}
+
+/** Create (or overwrite) a file. Returns the file path. */
+function writeFile(path, content, silent = false) {
+  path = path.replace(/\\/g, '/').replace(/^\/+/, '');
+  const isNew = !files.hasOwnProperty(path);
+  files[path] = content;
+  // Ensure parent folder entries exist
+  const parts = path.split('/');
+  for (let i = 1; i < parts.length; i++) {
+    folders.add(parts.slice(0, i).join('/'));
+  }
+  persist();
+  renderSidebar();
+  if (!silent) toast(`${isNew ? 'Created' : 'Updated'} ${path}`, 'success');
+  return path;
+}
+
+/** Create an explicit empty folder */
+function writeFolder(path, silent = false) {
+  path = path.replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+$/, '');
+  if (!path) return;
+  folders.add(path);
+  // also create parent folders
+  const parts = path.split('/');
+  for (let i = 1; i < parts.length; i++) folders.add(parts.slice(0, i).join('/'));
+  persist();
+  renderSidebar();
+  if (!silent) toast(`Created folder ${path}/`, 'success');
+}
+
 function createNewFile() {
   const input = document.getElementById('new-file-name');
-  let name = input.value.trim();
+  let name = input.value.trim().replace(/\\/g, '/');
   if (!name) { toast('Please enter a filename.', 'error'); return; }
   if (!name.includes('.')) name += '.txt';
-  if (files.hasOwnProperty(name)) { toast(`"${name}" already exists.`, 'error'); return; }
-  files[name] = '';
-  persistFiles();
   closeNewFileModal();
-  renderSidebar();
-  openFile(name);
-  toast(`Created ${name}`, 'success');
+  const path = writeFile(name, '');
+  openFile(path);
   setTimeout(() => document.getElementById('code-editor').focus(), 100);
 }
 
+function createNewFolder() {
+  const input = document.getElementById('new-folder-name');
+  const name = input.value.trim().replace(/\\/g, '/').replace(/\/+$/, '');
+  if (!name) { toast('Please enter a folder name.', 'error'); return; }
+  closeNewFolderModal();
+  writeFolder(name);
+}
+
 function newFileFromTemplate(name, content) {
-  if (files.hasOwnProperty(name)) {
-    openFile(name); return;
-  }
-  files[name] = content;
-  persistFiles();
-  renderSidebar();
-  openFile(name);
+  const path = writeFile(name, content, true);
+  openFile(path);
   toast(`Created ${name}`, 'success');
 }
 
 function onCodeChange() {
-  if (activeFile) {
-    files[activeFile] = document.getElementById('code-editor').value;
-  }
+  if (activeFile) files[activeFile] = document.getElementById('code-editor').value;
   updateStatus();
 }
 
 function updateStatus() {
   const editor = document.getElementById('code-editor');
   const val = editor.value;
-  const lines = val.split('\n');
   const pos = editor.selectionStart;
-  let row = 1, col = 1;
-  let chars = 0;
-  for (let i = 0; i < lines.length; i++) {
-    if (chars + lines[i].length >= pos) { row = i + 1; col = pos - chars + 1; break; }
-    chars += lines[i].length + 1;
-  }
-  document.getElementById('status-pos').textContent = `Ln ${row}, Col ${col}`;
+  const lines = val.substring(0, pos).split('\n');
+  document.getElementById('status-pos').textContent = `Ln ${lines.length}, Col ${lines[lines.length-1].length + 1}`;
   document.getElementById('status-chars').textContent = `${val.length} chars`;
   document.getElementById('status-lang').textContent = activeFile ? langFromExt(activeFile) : 'Plain Text';
 }
@@ -843,9 +995,9 @@ function updateStatus() {
 document.getElementById('code-editor').addEventListener('keydown', function(e) {
   if (e.key === 'Tab') {
     e.preventDefault();
-    const start = this.selectionStart, end = this.selectionEnd;
-    this.value = this.value.substring(0, start) + '  ' + this.value.substring(end);
-    this.selectionStart = this.selectionEnd = start + 2;
+    const s = this.selectionStart, end = this.selectionEnd;
+    this.value = this.value.substring(0, s) + '  ' + this.value.substring(end);
+    this.selectionStart = this.selectionEnd = s + 2;
   }
   if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveCurrentFile(); }
   updateStatus();
@@ -854,8 +1006,7 @@ document.getElementById('code-editor').addEventListener('click', updateStatus);
 
 // ═══════════════════════════ MODALS ═══════════════════════════
 function openNewFileModal() {
-  const m = document.getElementById('new-file-modal');
-  m.classList.add('open');
+  document.getElementById('new-file-modal').classList.add('open');
   setTimeout(() => document.getElementById('new-file-name').focus(), 100);
 }
 function closeNewFileModal(e) {
@@ -867,6 +1018,19 @@ function handleNewFileKey(e) {
   if (e.key === 'Enter') createNewFile();
   if (e.key === 'Escape') closeNewFileModal();
 }
+function openNewFolderModal() {
+  document.getElementById('new-folder-modal').classList.add('open');
+  setTimeout(() => document.getElementById('new-folder-name').focus(), 100);
+}
+function closeNewFolderModal(e) {
+  if (e && e.target !== document.getElementById('new-folder-modal')) return;
+  document.getElementById('new-folder-modal').classList.remove('open');
+  document.getElementById('new-folder-name').value = '';
+}
+function handleNewFolderKey(e) {
+  if (e.key === 'Enter') createNewFolder();
+  if (e.key === 'Escape') closeNewFolderModal();
+}
 
 // ═══════════════════════════ RUN PANEL ═══════════════════════════
 function showRunPanel() {
@@ -876,40 +1040,132 @@ function showRunPanel() {
   if (!activeFile) { appendRunOutput('// No file open. Create a file first.', 'info'); return; }
   const code = document.getElementById('code-editor').value;
   const ext = activeFile.split('.').pop().toLowerCase();
-  const out = document.getElementById('run-output');
-  out.innerHTML = `<span class="info">// Running ${activeFile}...</span>\n`;
+  document.getElementById('run-output').innerHTML = `<span class="info">// Running ${activeFile}...</span>\n`;
 
-  if (ext === 'js') {
+  if (ext === 'js' || ext === 'jsx') {
     try {
       const logs = [];
-      const origLog = console.log;
-      console.log = (...args) => { logs.push(args.map(String).join(' ')); origLog.apply(console, args); };
+      const origLog = console.log, origErr = console.error, origWarn = console.warn;
+      console.log = (...a) => { logs.push(a.map(String).join(' ')); origLog(...a); };
+      console.error = (...a) => { logs.push('ERROR: ' + a.map(String).join(' ')); origErr(...a); };
+      console.warn  = (...a) => { logs.push('WARN: ' + a.map(String).join(' ')); origWarn(...a); };
       eval(code); // eslint-disable-line
-      console.log = origLog;
-      if (logs.length === 0) logs.push('(no output)');
-      logs.forEach(l => appendRunOutput(l, ''));
-    } catch (err) {
-      appendRunOutput(err.toString(), 'err');
-    }
+      console.log = origLog; console.error = origErr; console.warn = origWarn;
+      (logs.length ? logs : ['(no output)']).forEach(l => appendRunOutput(l, ''));
+    } catch (err) { appendRunOutput(err.toString(), 'err'); }
   } else if (ext === 'html') {
     const win = window.open('', '_blank');
     if (win) { win.document.write(code); win.document.close(); }
     appendRunOutput('// HTML preview opened in new tab.', 'info');
   } else {
-    appendRunOutput(`// Running ${ext.toUpperCase()} locally is not supported in the browser.`, 'info');
-    appendRunOutput(`// Tip: Ask the AI to convert your code to JavaScript for in-browser execution!`, 'info');
+    appendRunOutput(`// ${ext.toUpperCase()} runs server-side. Ask AI to convert to JS for browser execution.`, 'info');
   }
 }
 function appendRunOutput(text, cls) {
   const out = document.getElementById('run-output');
-  const line = document.createElement('div');
-  if (cls) line.className = cls;
-  line.textContent = text;
-  out.appendChild(line);
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  d.textContent = text;
+  out.appendChild(d);
   out.scrollTop = out.scrollHeight;
 }
 function clearRunOutput() { document.getElementById('run-output').innerHTML = '<span class="info">// Cleared.</span>'; }
 function hideRunPanel() { document.getElementById('run-panel').style.display = 'none'; }
+
+// ═══════════════════════════ AI — FILE DETECTION ═══════════════════════════
+
+/**
+ * Scan AI response text and auto-create any files or folders it explicitly describes.
+ * Returns array of { type:'file'|'folder', name } that were created.
+ */
+function detectAndCreateFromAI(text) {
+  const created = [];
+
+  // ── FOLDER DETECTION ────────────────────────────────────
+  // Patterns: mkdir `name`, Create a folder called `name`, Create directory `name`
+  const folderRe = /(?:mkdir|create\s+(?:a\s+)?(?:folder|directory)(?:\s+called|\s+named)?)\s+[`"']?([\w\-./]+)[`"']?/gi;
+  let fm;
+  while ((fm = folderRe.exec(text)) !== null) {
+    const name = fm[1].replace(/\/+$/, '');
+    if (name && !name.includes('.')) {
+      writeFolder(name, true);
+      created.push({ type: 'folder', name });
+    }
+  }
+
+  // ── FILE DETECTION ────────────────────────────────────
+  // Strategy: split text + code blocks, look for filename signals before each block
+  const codeBlockRe = /(```(?:[^\n]*)\n[\s\S]*?```)/g;
+  const parts = text.split(codeBlockRe);
+
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (!part.startsWith('```')) continue;
+
+    // Extract code
+    const inner = part.slice(3, -3);
+    const nl = inner.indexOf('\n');
+    const code = nl > -1 ? inner.slice(nl + 1).trimEnd() : inner.trimEnd();
+    if (!code.trim()) continue;
+
+    // Check first line of code for inline filename hint: `# filename: foo.py`
+    const firstLine = code.split('\n')[0];
+    const inlineHint = firstLine.match(/(?:#|\/\/|<!--)\s*(?:filename|file):\s*([\w\-./]+)/i);
+    if (inlineHint) {
+      const fname = inlineHint[1];
+      writeFile(fname, code, true);
+      created.push({ type: 'file', name: fname });
+      continue;
+    }
+
+    // Look backward in preceding text for filename
+    const prevText = parts[i - 1] || '';
+    const detectedName = extractFilenameFromText(prevText);
+    if (detectedName) {
+      writeFile(detectedName, code, true);
+      created.push({ type: 'file', name: detectedName });
+    }
+  }
+
+  return created;
+}
+
+/** Find the most recent filename mention in a block of text */
+function extractFilenameFromText(text) {
+  // Only look at the last ~300 chars for performance & relevance
+  const tail = text.slice(-300);
+  const lines = tail.split('\n').reverse();
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    // Pattern: `### filename.ext` or `## filename.ext`
+    let m = trimmed.match(/^#{1,4}\s+([\w\-./]+\.[a-zA-Z0-9]{1,10})/);
+    if (m) return m[1];
+
+    // Pattern: `**filename.ext**` or `*filename.ext*`
+    m = trimmed.match(/\*{1,2}([\w\-./]+\.[a-zA-Z0-9]{1,10})\*{1,2}/);
+    if (m) return m[1];
+
+    // Pattern: `` `filename.ext` `` alone or ending line
+    m = trimmed.match(/`([\w\-./]+\.[a-zA-Z0-9]{1,10})`/);
+    if (m && looksLikeFilename(m[1])) return m[1];
+
+    // Pattern: "Create/Save/Write ... filename.ext"
+    m = trimmed.match(/(?:create|save|write|make)\s+(?:a\s+)?(?:file\s+)?(?:called|named|as\s+)?\s*[`"']?([\w\-./]+\.[a-zA-Z0-9]{1,10})[`"']?/i);
+    if (m) return m[1];
+
+    // Pattern: "Here is/Here's `filename.ext`" or "for `filename.ext`"
+    m = trimmed.match(/(?:here(?:'s| is)|for|in|file)\s+[`"']?([\w\-./]+\.[a-zA-Z0-9]{1,10})[`"']?/i);
+    if (m && looksLikeFilename(m[1])) return m[1];
+
+    // Pattern: a line that IS just a filename (like "main.py:")
+    m = trimmed.match(/^[`"']?([\w\-./]+\.[a-zA-Z0-9]{1,10})[`"']?:?\s*$/);
+    if (m && looksLikeFilename(m[1])) return m[1];
+  }
+  return null;
+}
 
 // ═══════════════════════════ AI PANEL ═══════════════════════════
 function toggleCtx(which) {
@@ -928,10 +1184,7 @@ function handleAiKey(e) {
 
 function clearChat() {
   document.getElementById('ai-messages').innerHTML = `
-    <div class="ai-msg ai">
-      <div class="msg-label">✦ Assistant</div>
-      Chat cleared. Ask me anything!
-    </div>`;
+    <div class="ai-msg ai"><div class="msg-label">✦ Assistant</div>Chat cleared. Ask me anything!</div>`;
 }
 
 async function sendAiMessage() {
@@ -945,11 +1198,16 @@ async function sendAiMessage() {
   aiTyping = true;
   document.getElementById('ai-send-btn').disabled = true;
 
-  // Build context
-  let systemPrompt = `You are an expert AI coding assistant embedded inside Simple Code, a minimalist browser-based code editor.
-Your goal is to write clean, working, well-commented code and give direct, helpful answers.
-When you output code, wrap it in triple backticks with the language name. Be concise and practical.
-If you suggest code to replace the current file, say "Here is the updated file:" before the code block.`;
+  const systemPrompt = `You are an expert AI coding assistant inside Simple Code, a browser-based code editor.
+
+When the user asks you to create files or a project structure:
+- Announce each file clearly before its code block, e.g.: "**main.py**:" then the code block
+- For folders, say: "Create folder \`src\`" or "mkdir \`src\`"
+- Always use triple backtick code blocks with the language name
+- You can create multiple files in one response by naming each before its block
+
+When editing existing code, output the complete updated file content.
+Be concise, practical, and write clean well-commented code.`;
 
   let userContent = userText;
 
@@ -961,11 +1219,15 @@ If you suggest code to replace the current file, say "Here is the updated file:"
     if (sel) userContent += `\n\n---\nSelected code:\n\`\`\`\n${sel}\n\`\`\``;
   }
 
-  // Show typing
-  const typingId = 'typing-' + Date.now();
+  // Include file tree for context
+  const allPaths = Object.keys(files);
+  if (allPaths.length > 0) {
+    userContent += `\n\n---\nProject files:\n${allPaths.map(p => '  ' + p).join('\n')}`;
+  }
+
+  // Typing indicator
   const typingEl = document.createElement('div');
   typingEl.className = 'ai-msg ai';
-  typingEl.id = typingId;
   typingEl.innerHTML = `<div class="msg-label">✦ Assistant</div><div class="ai-typing"><span></span><span></span><span></span></div>`;
   document.getElementById('ai-messages').appendChild(typingEl);
   typingEl.scrollIntoView({ behavior: 'smooth' });
@@ -983,22 +1245,31 @@ If you suggest code to replace the current file, say "Here is the updated file:"
         model: AI_MODEL,
         messages: [
           { role: 'system', content: systemPrompt },
-          { role: 'user', content: userContent }
+          { role: 'user',   content: userContent }
         ],
         stream: false,
-        max_tokens: 2048,
+        max_tokens: 4096,
       })
     });
 
     const data = await res.json();
-
     typingEl.remove();
 
     if (data.error) {
       appendAiMsg('ai', `⚠ API error: ${data.error.message || JSON.stringify(data.error)}`);
     } else {
       const reply = data.choices?.[0]?.message?.content || '(empty response)';
-      appendAiMsg('ai', reply, true);
+      // Auto-detect and create files/folders from AI response
+      const created = detectAndCreateFromAI(reply);
+      appendAiMsg('ai', reply, true, created);
+      if (created.length > 0) {
+        const files_created = created.filter(c => c.type === 'file').map(c => c.name);
+        const folders_created = created.filter(c => c.type === 'folder').map(c => c.name);
+        let msg = '';
+        if (files_created.length)   msg += `📄 Created: ${files_created.join(', ')}`;
+        if (folders_created.length) msg += (msg ? ' · ' : '') + `📁 Folders: ${folders_created.join(', ')}`;
+        if (msg) toast(msg, 'success');
+      }
     }
   } catch (err) {
     typingEl.remove();
@@ -1010,7 +1281,7 @@ If you suggest code to replace the current file, say "Here is the updated file:"
   input.focus();
 }
 
-function appendAiMsg(role, text, parse = false) {
+function appendAiMsg(role, text, parse = false, autoCreated = []) {
   const container = document.getElementById('ai-messages');
   const el = document.createElement('div');
   el.className = `ai-msg ${role}`;
@@ -1021,9 +1292,11 @@ function appendAiMsg(role, text, parse = false) {
   el.appendChild(label);
 
   if (parse && role === 'ai') {
-    el.appendChild(renderAiMarkdown(text));
+    el.appendChild(renderAiMarkdown(text, autoCreated));
   } else {
     const body = document.createElement('div');
+    body.style.whiteSpace = 'pre-wrap';
+    body.style.wordBreak = 'break-word';
     body.textContent = text;
     el.appendChild(body);
   }
@@ -1032,16 +1305,19 @@ function appendAiMsg(role, text, parse = false) {
   el.scrollIntoView({ behavior: 'smooth' });
 }
 
-function renderAiMarkdown(text) {
+function renderAiMarkdown(text, autoCreated = []) {
+  const autoCreatedFiles = new Set(autoCreated.filter(c => c.type === 'file').map(c => c.name));
   const wrapper = document.createElement('div');
-  // Split on code blocks
-  const parts = text.split(/(```[\s\S]*?```)/g);
-  parts.forEach(part => {
+
+  // Split on code blocks, keeping delimiters
+  const parts = text.split(/(```(?:[^\n]*)\n[\s\S]*?```)/g);
+
+  parts.forEach((part, i) => {
     if (part.startsWith('```')) {
       const inner = part.slice(3, -3);
-      const nlIdx = inner.indexOf('\n');
-      const lang = nlIdx > -1 ? inner.slice(0, nlIdx).trim() : '';
-      const code = nlIdx > -1 ? inner.slice(nlIdx + 1) : inner;
+      const nl = inner.indexOf('\n');
+      const lang = nl > -1 ? inner.slice(0, nl).trim() : '';
+      const code = nl > -1 ? inner.slice(nl + 1) : inner;
 
       const pre = document.createElement('pre');
       const codeEl = document.createElement('code');
@@ -1050,23 +1326,58 @@ function renderAiMarkdown(text) {
       pre.appendChild(codeEl);
       wrapper.appendChild(pre);
 
-      // Apply button
-      if (activeFile && code.trim()) {
+      // Determine target file name
+      const prevText = parts[i - 1] || '';
+      const inlineHint = code.split('\n')[0].match(/(?:#|\/\/|<!--)\s*(?:filename|file):\s*([\w\-./]+)/i);
+      const detectedName = inlineHint ? inlineHint[1] : extractFilenameFromText(prevText);
+      const targetFile = detectedName || activeFile;
+      const wasAutoCreated = detectedName && autoCreatedFiles.has(detectedName);
+
+      const btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;';
+
+      if (wasAutoCreated && detectedName) {
+        // Already auto-created — show "Open" button
+        const openBtn = document.createElement('button');
+        openBtn.className = 'apply-btn';
+        openBtn.style.cssText = 'background:rgba(124,106,247,.12);border-color:rgba(124,106,247,.25);color:var(--accent2);';
+        openBtn.innerHTML = `✦ Opened ${escHtml(detectedName)}`;
+        openBtn.onclick = () => { showEditor(); openFile(detectedName); };
+        btnRow.appendChild(openBtn);
+      } else if (targetFile && code.trim()) {
+        // Manual apply
         const applyBtn = document.createElement('button');
         applyBtn.className = 'apply-btn';
-        applyBtn.innerHTML = '✓ Apply to ' + escHtml(activeFile);
+        applyBtn.innerHTML = `✓ Apply to ${escHtml(targetFile.split('/').pop())}`;
         applyBtn.onclick = () => {
-          document.getElementById('code-editor').value = code;
-          files[activeFile] = code;
-          persistFiles();
-          toast(`Applied to ${activeFile}`, 'success');
-          applyBtn.textContent = '✓ Applied!';
+          writeFile(targetFile, code);
+          if (activeFile === targetFile) {
+            document.getElementById('code-editor').value = code;
+          }
+          applyBtn.innerHTML = '✓ Applied!';
           applyBtn.disabled = true;
         };
-        wrapper.appendChild(applyBtn);
+        btnRow.appendChild(applyBtn);
+
+        // "Create as new file" if detected name differs from active
+        if (detectedName && detectedName !== activeFile) {
+          const createBtn = document.createElement('button');
+          createBtn.className = 'apply-btn';
+          createBtn.style.cssText = 'background:rgba(124,106,247,.08);border-color:rgba(124,106,247,.2);color:var(--accent2);';
+          createBtn.innerHTML = `＋ Create ${escHtml(detectedName)}`;
+          createBtn.onclick = () => {
+            writeFile(detectedName, code);
+            openFile(detectedName);
+            createBtn.innerHTML = '✓ Created!';
+            createBtn.disabled = true;
+          };
+          btnRow.appendChild(createBtn);
+        }
       }
+
+      wrapper.appendChild(btnRow);
+
     } else if (part.trim()) {
-      // Convert inline code and line breaks
       const div = document.createElement('div');
       div.style.whiteSpace = 'pre-wrap';
       div.style.wordBreak = 'break-word';
@@ -1074,7 +1385,7 @@ function renderAiMarkdown(text) {
       wrapper.appendChild(div);
     }
   });
-  // Highlight
+
   wrapper.querySelectorAll('pre code').forEach(el => {
     try { hljs.highlightElement(el); } catch(e) {}
   });
@@ -1082,33 +1393,32 @@ function renderAiMarkdown(text) {
 }
 
 // ═══════════════════════════ PERSISTENCE ═══════════════════════════
-function persistFiles() {
-  try { localStorage.setItem('simplecode_files', JSON.stringify(files)); } catch(e) {}
-}
-function loadFiles() {
+function persist() {
   try {
-    const saved = localStorage.getItem('simplecode_files');
-    if (saved) files = JSON.parse(saved);
+    localStorage.setItem('sc_files', JSON.stringify(files));
+    localStorage.setItem('sc_folders', JSON.stringify([...folders]));
+  } catch(e) {}
+}
+function loadPersisted() {
+  try {
+    const f = localStorage.getItem('sc_files');
+    const d = localStorage.getItem('sc_folders');
+    if (f) files = JSON.parse(f);
+    if (d) folders = new Set(JSON.parse(d));
   } catch(e) {}
 }
 
 // ═══════════════════════════ TOASTS ═══════════════════════════
 function toast(msg, type = '') {
-  const container = document.getElementById('toast-container');
   const el = document.createElement('div');
   el.className = `toast ${type}`;
   el.textContent = msg;
-  container.appendChild(el);
-  setTimeout(() => el.remove(), 3000);
-}
-
-// ═══════════════════════════ UTILS ═══════════════════════════
-function escHtml(str) {
-  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
 }
 
 // ═══════════════════════════ INIT ═══════════════════════════
-loadFiles();
+loadPersisted();
 </script>
 </body>
 </html>
