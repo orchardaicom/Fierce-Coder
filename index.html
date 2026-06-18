@@ -1184,13 +1184,19 @@ async function showRunPanel() {
 
   const ext = activeFile.split('.').pop().toLowerCase();
 
-  // HTML: open in new tab directly (no server needed)
+  // HTML: open via Blob URL (no pop-up blocker issues)
   if (ext === 'html') {
     const code = document.getElementById('code-editor').value;
-    const win = window.open('', '_blank');
-    if (win) { win.document.write(code); win.document.close(); }
+    const blob = new Blob([code], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    // Revoke after a short delay so the tab has time to load it
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    panel.style.display = 'flex';
+    panel.style.flexDirection = 'column';
     document.getElementById('run-output').innerHTML = '';
-    termWrite('\x1b[36mHTML opened in new tab.\x1b[0m\n');
+    termWrite('\x1b[36m● HTML preview opened in new tab.\x1b[0m\n');
+    termWrite('\x1b[2m  If the tab was blocked, allow pop-ups for this page and try again.\x1b[0m\n');
     return;
   }
 
