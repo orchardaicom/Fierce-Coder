@@ -619,6 +619,7 @@
         <div class="sidebar-actions">
           <button class="icon-btn" title="New File" onclick="openNewFileModal()">＋</button>
           <button class="icon-btn" title="New Folder" onclick="openNewFolderModal()">📂</button>
+          <button class="icon-btn" title="Delete everything" onclick="deleteAll()" style="color:var(--red);opacity:.7" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.7">🗑</button>
         </div>
       </div>
       <div class="sidebar-files" id="sidebar-files"></div>
@@ -728,6 +729,18 @@
     <div class="modal-footer">
       <button class="btn btn-ghost btn-sm" onclick="closeNewFolderModal()">Cancel</button>
       <button class="btn btn-primary btn-sm" onclick="createNewFolder()">Create Folder</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CONFIRM MODAL ═══════════════ -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal" style="width:380px">
+    <h2 id="confirm-title">Are you sure?</h2>
+    <p id="confirm-msg" style="margin-bottom:24px"></p>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeConfirm(false)">Cancel</button>
+      <button class="btn btn-sm" id="confirm-ok" style="background:var(--red);color:#fff;border:none" onclick="closeConfirm(true)">Delete</button>
     </div>
   </div>
 </div>
@@ -929,8 +942,29 @@ function closeTab(name) {
   renderSidebar();
 }
 
-function deleteFile(name) {
-  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+// ── Confirm modal ─────────────────────────────────────────────────────
+let _confirmResolve = null;
+
+function openConfirm(title, msg, btnLabel = 'Delete') {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-msg').textContent   = msg;
+  document.getElementById('confirm-ok').textContent    = btnLabel;
+  document.getElementById('confirm-modal').classList.add('open');
+  return new Promise(resolve => { _confirmResolve = resolve; });
+}
+function closeConfirm(result) {
+  document.getElementById('confirm-modal').classList.remove('open');
+  if (_confirmResolve) { _confirmResolve(result); _confirmResolve = null; }
+}
+// Close on backdrop click
+document.getElementById('confirm-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeConfirm(false);
+});
+
+// ── Delete helpers ────────────────────────────────────────────────────
+async function deleteFile(name) {
+  const ok = await openConfirm(`Delete "${name}"?`, 'This cannot be undone.');
+  if (!ok) return;
   delete files[name];
   if (openTabs.includes(name)) closeTab(name);
   persist();
@@ -938,17 +972,20 @@ function deleteFile(name) {
   toast(`Deleted ${name}`, 'error');
 }
 
-function deleteFolder(path) {
+async function deleteFolder(path) {
   const children = Object.keys(files).filter(f => f.startsWith(path + '/'));
-  const msg = children.length
-    ? `Delete folder "${path}" and its ${children.length} file(s)? This cannot be undone.`
-    : `Delete folder "${path}"?`;
-  if (!confirm(msg)) return;
+  const detail   = children.length
+    ? `This will also delete ${children.length} file${children.length > 1 ? 's' : ''} inside it.`
+    : 'The folder is empty.';
+  const ok = await openConfirm(`Delete folder "${path}/"?`, detail);
+  if (!ok) return;
   children.forEach(f => {
     delete files[f];
     openTabs = openTabs.filter(t => t !== f);
   });
   folders.delete(path);
+  // also remove any child folder entries
+  [...folders].forEach(f => { if (f.startsWith(path + '/')) folders.delete(f); });
   if (activeFile && activeFile.startsWith(path + '/')) {
     activeFile = null;
     document.getElementById('code-editor').style.display = 'none';
@@ -958,6 +995,28 @@ function deleteFolder(path) {
   renderSidebar();
   renderTabs();
   toast(`Deleted ${path}/`, 'error');
+}
+
+async function deleteAll() {
+  const fileCount   = Object.keys(files).length;
+  const folderCount = folders.size;
+  if (fileCount === 0 && folderCount === 0) { toast('Nothing to delete.', ''); return; }
+  const detail = [
+    fileCount   ? `${fileCount} file${fileCount > 1 ? 's' : ''}` : '',
+    folderCount ? `${folderCount} folder${folderCount > 1 ? 's' : ''}` : '',
+  ].filter(Boolean).join(' and ');
+  const ok = await openConfirm('Delete everything?', `This will permanently remove ${detail}.`, 'Delete All');
+  if (!ok) return;
+  files = {};
+  folders = new Set();
+  openTabs = [];
+  activeFile = null;
+  document.getElementById('code-editor').style.display = 'none';
+  document.getElementById('editor-welcome').style.display = 'flex';
+  persist();
+  renderSidebar();
+  renderTabs();
+  toast('All files and folders deleted.', 'error');
 }
 
 /** Create (or overwrite) a file. Returns the file path. */
