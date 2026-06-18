@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Fierce Code — Coding is Simple.</title>
+<title>Simple Code — Coding is Simple.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
@@ -533,12 +533,12 @@
   <nav class="nav">
     <div class="nav-logo">
       <div class="dot"></div>
-      Fierce Code
+      Simple Code
     </div>
     <div class="nav-links">
       <a onclick="scrollTo({top:document.querySelector('.features').offsetTop,behavior:'smooth'})">Features</a>
       <a onclick="showEditor()">Editor</a>
-      <a href="#" onclick="toast('Fierce Code is completely free — no account needed!','success')">Pricing</a>
+      <a href="#" onclick="toast('Simple Code is completely free — no account needed!','success')">Pricing</a>
     </div>
     <div class="nav-cta">
       <button class="btn btn-ghost btn-sm" onclick="showEditor()">Open Editor</button>
@@ -552,7 +552,7 @@
       <span class="pulse"></span>
       AI-Powered · Free · No Login Required
     </div>
-    <h1>Fierce Code</h1>
+    <h1>Simple Code</h1>
     <div class="hero-slogan">Coding is <span>Simple.</span></div>
     <div class="hero-actions">
       <button class="btn btn-primary" onclick="showEditor()">✦ &nbsp;Launch Editor — It's Free</button>
@@ -563,10 +563,10 @@
         <div class="preview-dot" style="background:#ff5f57"></div>
         <div class="preview-dot" style="background:#ffbd2e"></div>
         <div class="preview-dot" style="background:#28ca41"></div>
-        <span class="title">main.py — Fierce Code</span>
+        <span class="title">main.py — Simple Code</span>
       </div>
       <div class="preview-body">
-        <div class="comment"># Fierce Code AI — write code with AI assistance</div>
+        <div class="comment"># Simple Code AI — write code with AI assistance</div>
         <br/>
         <span class="keyword">def </span><span class="func">fibonacci</span>(n):<br/>
         &nbsp;&nbsp;<span class="keyword">if</span> n &lt;= 1: <span class="keyword">return</span> n<br/>
@@ -588,7 +588,7 @@
 
   <!-- Features -->
   <section class="features">
-    <div class="section-label">Why Fierce Code</div>
+    <div class="section-label">Why Simple Code</div>
     <div class="section-title">Everything you need, nothing you don't.</div>
     <div class="features-grid">
       <div class="feature-card">
@@ -628,7 +628,7 @@
   <footer class="footer">
     <div class="footer-left">
       <div class="dot" style="width:6px;height:6px;border-radius:50%;background:var(--accent)"></div>
-      Fierce Code
+      Simple Code
     </div>
     <div class="footer-right">Coding is Simple. · Free forever.</div>
   </footer>
@@ -642,7 +642,7 @@
   <div class="editor-bar">
     <div class="editor-bar-logo" onclick="showLanding()" style="cursor:pointer;user-select:none">
       <div class="dot"></div>
-      Fierce Code
+      Simple Code
     </div>
     <div class="editor-tabs" id="editor-tabs"></div>
     <div style="display:flex;gap:8px;margin-left:12px;flex-shrink:0">
@@ -794,7 +794,7 @@
 
 <script>
 // ═══════════════════════════ STATE ═══════════════════════════
-const OR_KEY = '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';
+// API key is server-side only — calls go through /api/ai proxy
 const AI_MODEL = 'cohere/north-mini-code:free';
 
 let files   = {};        // { 'path/to/file.ext': content }
@@ -1607,7 +1607,7 @@ async function sendAiMessage() {
   aiTyping = true;
   document.getElementById('ai-send-btn').disabled = true;
 
-  const systemPrompt = `You are an expert AI coding assistant inside Fierce Code, a browser-based code editor.
+  const systemPrompt = `You are an expert AI coding assistant inside Simple Code, a browser-based code editor.
 
 When the user asks you to create files or a project structure:
 - Announce each file clearly before its code block, e.g.: "**main.py**:" then the code block
@@ -1642,21 +1642,15 @@ Be concise, practical, and write clean well-commented code.`;
   typingEl.scrollIntoView({ behavior: 'smooth' });
 
   try {
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const res = await fetch('/api/ai', {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${OR_KEY}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': window.location.href,
-        'X-Title': 'Fierce Code',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: AI_MODEL,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user',   content: userContent }
         ],
-        stream: false,
         max_tokens: 4096,
       })
     });
