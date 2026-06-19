@@ -32,7 +32,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
 
-// Serve the Simple Code HTML app at root
+// Serve the Fierce Code HTML app at root
 const publicDir = path.join(__dirname, "..", "public");
 app.use(express.static(publicDir));
 app.get("/", (_req, res) => {

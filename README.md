@@ -1,8 +1,8 @@
-# Simple Code
+# Fierce Code
 
-> **Coding is Simple.** — A free, no-login AI coding web app.
+> **Coding is Fierce.** — A free, no-login AI coding web app.
 
-Simple Code is a browser-based code editor with an integrated AI assistant and a real server-side execution engine. Write, run, and get AI help on your code — all in one place, no account required.
+Fierce Code is a browser-based code editor with an integrated AI assistant and a real server-side execution engine. Write, run, and get AI help on your code — all in one place, no account required.
 
 ## Features
 

@@ -21,8 +21,8 @@ router.post("/api/ai", async (req, res) => {
       headers: {
         "Authorization": `Bearer ${key}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": req.headers.referer || "https://simplecode.replit.app",
-        "X-Title": "Simple Code",
+        "HTTP-Referer": req.headers.referer || "https://fiercecode.replit.app",
+        "X-Title": "Fierce Code",
       },
       body: JSON.stringify({
         model: model || "cohere/north-mini-code:free",
