@@ -29,3 +29,7 @@ externalPort = 80
 
 [nix]
 packages = ["python39Packages.uvicorn"]
+
+[userenv]
+
+[userenv.shared]
